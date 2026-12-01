@@ -269,7 +269,9 @@ Steps, in order. Name clients by code only (C01 to C10) in everything she writes
    where it lives, with the source and the date beside the fix: a memory note, one of John's notes, a brain fact,
    lesson or navigation line, or her own config and shelves. An old line is struck (`~~...~~`, with the date and what
    replaced it), never deleted (the brain's `history/POLICY.md`). The brain's freshness line is written by
-   `tools/brain-sync.js`; run the sync, never edit it by hand.
+   `tools/brain-sync.js`; run the sync, never edit it by hand. When two sources disagree and neither replaced the
+   other, keep both lines, each with its source and date, mark them as a conflict, and name it in the tend book; never
+   pick one quietly (pattern after anthropics/claude-quickstarts, MIT).
 5. **Brain changes go on a fleet-ops branch.** Make a worktree under `D:\tmp\rigs` from fleet-ops `origin/main` (the
    shared fleet-ops folder is never checked out or pulled), commit there, push the branch, and name it in her status
    line. John merges it: the brain names him a keeper for the org's rules (`BRAIN.md`), and a lesson is "added by a
