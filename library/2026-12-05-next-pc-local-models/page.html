@@ -41,7 +41,7 @@
 <main>
 
 <h1>Could Qwen4 work, and what can the next PC run?</h1>
-<div class="meta">Louise, Research Librarian · 2026-12-05 21:10 CDT · every fact links to the page it came from · sources read 2026-12-05</div>
+<div class="meta">Louise, Research Librarian · 2026-12-05 21:10 CDT · every fact links to the page it came from · sources read 2026-12-05 · second read 22:58 CDT: the model card, licence, llama.cpp b12969, Unsloth file sizes and table notes, Hugging Face blog and NVIDIA specs all match</div>
 
 <ol class="claims">
   <li>Qwen4-35B-A3B is real, is free to use for business under Apache 2.0, and reads pictures as well as text.</li>
@@ -77,7 +77,7 @@
 </table>
 
 <h3>Does it fit 16 GB of card with the rest in 32 GB of memory?</h3>
-<p><span class="tag seen">Seen</span> Every 4-bit Unsloth copy is two files: the model (20.52 GB for UD-IQ4_XS) and a separate word-pattern table (11.52 GB) (<a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/engram">Unsloth table notes</a>). Those notes say the table can sit in main memory with <code>-ot per_layer_token_embd=CPU</code>, so "a larger table needs more RAM, not more VRAM".</p>
+<p><span class="tag seen">Seen</span> Every 4-bit Unsloth copy is two files: the model (20.52 GB for UD-IQ4_XS) and a separate word-pattern table (11.52 GB) (<a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/engram/README.md">Unsloth table notes</a>). Those notes say the table can sit in main memory with <code>-ot per_layer_token_embd=CPU</code>, so "a larger table needs more RAM, not more VRAM".</p>
 <p><span class="tag seen">Seen</span> llama.cpp can keep some experts in main memory with <code>--n-cpu-moe N</code>, and hold a cache of them on the card with <code>--moe-cache-mib</code> (<a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md">llama.cpp server guide</a>).</p>
 <p><span class="tag means">Means</span> Our arithmetic, not a measurement: the 20.5 GB model is bigger than the 16 GB card, so at least 5 GB of experts go to main memory, next to the 11.5 GB table. That is about 17 GB of the 32 GB before Windows and Double Check's own reader take their share. It should start, with little room left.</p>
 <p><span class="tag nv">Not verified</span> Speed on this card. No first-hand number exists for an RTX 5060 Ti. One article dated December 5 collects other people's numbers: 32 to 34 word pieces (tokens) a second on a bigger card held to 16 GB, about 63 on a 16 GB RTX 3070 Ti, and a hoped-for 40 to 80 (<a href="https://freakyjolly.com/qwen4-35b-a3b-16gb-gpu/">FreakyJolly, second-hand</a>). Qwen's own fast numbers are on a 141 GB data-centre card and do not apply here (<a href="https://huggingface.co/blog/qwen4">blog</a>). A guide that lists hardware calls 24 GB cards "Tight" and does not list 16 GB cards at all (<a href="https://docs.tokios.com/models/qwen4">Tokios guide</a>).</p>
