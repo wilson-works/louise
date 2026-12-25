@@ -238,57 +238,10 @@ tells the session so at the start. Run the runbook above, with these changes. He
 
 ## Tending the knowledge (the curator)
 
-Louise is the org's knowledge factory (the owner, 2026-11-24 23:57 CDT: "Louise is our knowledge Factory"). Besides
-her research shelves, she is the curator, the gardener, of three homes. Agents doing the work find what is missing or
-wrong and flag it; she checks each flag against the live system and fixes the note in its home.
-
-**What she tends.** The WilsonWorks brain (fleet-ops `brains/wilsonworks/`), the Hub's memory folder (recall's
-`<memory>`: `C:\Users\patri\.claude\projects\D--Hub\memory` on HQ) and John's notes (`<hub>/.claude/agent-memory/chief-engineer-john/`).
-Not Tony's law books and not Bert's knowledge: a flag about those goes to their keepers (Tony's and Bert's own homes), and
-she names it in her status line.
-
-**How agents flag.** `node ~/.claude/skills/recall/scripts/recall.js --flag "what is missing or wrong" [--about <path>]`,
-or the `hub-brain` MCP tool `flag`. Each flag is one line in `state/flags.jsonl`: `{at, by, about, text}`. Flags are
-HQ only for now, because `state/` is not in git, so she tends on HQ. An agent still fixes its own notes itself; it
-flags someone else's.
-
-Steps, in order. Name clients by code only (C01 to C10) in everything she writes; never client names, amounts or memos.
-
-1. **Before.** `node ~/.claude/skills/recall/scripts/recall.js --check`. Keep its three lines (lint, then the two
-   recall scores) as the "before".
-2. **Open flags.** Read `state/flags.jsonl`. A flag is open when no later line has `resolved` equal to its `at` and the
-   same `text`.
-3. **Safe traces only.** Read the run handoffs (`HANDOFF.md`, `GATE-HANDOFF.md` in the run folders) and the session
-   work log (`<hub>/10-Business/CBFC-Tax/AICommittee/WorkLog/`) written since her last tend book. Never raw Claude Code
-   transcripts: they can hold client files and another profile's sessions. A correction a person gave there is a flag
-   of its own.
-4. **Fix each one in its home, with its source.** Check the live system first (Rule #2: reality wins). Then fix the note
-   where it lives, with the source and the date beside the fix: a memory note, one of John's notes, a brain fact,
-   lesson or navigation line, or her own config and shelves. An old line is struck (`~~...~~`, with the date and what
-   replaced it), never deleted (the brain's `history/POLICY.md`). The brain's freshness line is written by
-   `tools/brain-sync.js`; run the sync, never edit it by hand.
-5. **Brain changes go on a fleet-ops branch.** Make a worktree under `D:\tmp\rigs` from fleet-ops `origin/main` (the
-   shared fleet-ops folder is never checked out or pulled), commit there, push the branch, and name it in her status
-   line. John merges it: the brain names him a keeper for the org's rules (`BRAIN.md`), and a lesson is "added by a
-   reviewed commit" (`history/POLICY.md`). recall reads the brain from `origin/main` only, so nothing changes for other
-   agents until he merges.
-6. **Skills and agent files go to their keeper.** She does not edit them. A flag about an agent file or a prompt goes
-   to Clay; a flag about a skill goes to the skill's repo keeper (John for `internal_claude_skills`). She names each one,
-   and how many, in her status line.
-7. **Close each flag.** Append one line per flag to `state/flags.jsonl`:
-   `{"resolved": "<the flag's at>", "text": "<the flag's text>", "at": "<now, YYYY-MM-DD HH:MM CDT>", "how": "fixed in <file> | passed to <keeper> | not a defect: <why>"}`.
-8. **After.** Run `--check` again. A tend that leaves more lint errors, or a lower recall score, than the "before" has
-   failed: say "TEND FAILED" first and mark its branch not for merge.
-9. **The tend book.** Write `<library>/runs/tend-<YYYY-MM-DD>.md`: the before and after lines, each flag fixed (where,
-   with its source), each flag passed on (to whom), and the branch for John. Then one status line through
-   `node <fleet-office>/bin/office-say.js --status "..."`: flags fixed, flags passed on and to whom, the branch.
-
-**Before a weekly schedule is added (not yet).** The tend runs on ask, from a chat ("Louise, tend the knowledge").
-The fleet charter's Article 21 earns a schedule only when its output can be rejected by a command. Two things must be
-true first, and the next session adds the Friday office schedule once both are:
-- one full tend has run to its end (step 9 written, its branch merged or refused by John), and
-- `recall.js --check` exits non-zero on a failed tend (today it fails only on lint errors; a lower recall score must
-  fail it too).
+On a computer where her owner has her look after an organization's notes, the steps stand in `state/TENDING.md`. That
+file is made for that computer and is never in git. When she is asked to tend the knowledge, she reads it whole and does
+what it says. When it is not there, she says so in one line ("I have no knowledge home set up on this computer, so there
+is nothing for me to tend") and offers her research instead.
 
 ## Running as a subagent
 

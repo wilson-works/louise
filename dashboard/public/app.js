@@ -157,7 +157,8 @@
   }
   async function postJSON(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`${r.status}`);
+    // A refusal says why in { error }; only silence means the dashboard is down.
+    if (!r.ok) throw Object.assign(new Error(`${r.status}`), { said: r.status < 500 ? (await r.json().catch(() => ({}))).error : '' });
     return r.json();
   }
   // A POST whose refusal (409 with { error, reason }) is an answer, not a failure.
@@ -685,7 +686,7 @@
       framing.value = '';
       loadQueue();
     } catch (err) {
-      status.textContent = ui('requestFailed');
+      status.textContent = err.said || ui('requestFailed');
     } finally {
       btn.removeAttribute('aria-disabled');
     }
@@ -1079,7 +1080,7 @@
     try {
       await postJSON('/api/feedback', { q: asked.q, book: book.id, helpful });
     } catch (e) {
-      said.textContent = ui('requestFailed');
+      said.textContent = e.said || ui('requestFailed');
       return;
     }
     const f = copy.feedback || {};
@@ -1114,7 +1115,7 @@
       said.focus();
       loadQueue();
     } catch (e) {
-      said.textContent = ui('requestFailed');
+      said.textContent = e.said || ui('requestFailed');
     }
   }
 
