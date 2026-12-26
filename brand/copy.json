@@ -131,6 +131,13 @@
       "council": "Reading-room notes"
     }
   },
+  "review": {
+    "_": "In an open book of the person's own: whether a person has reviewed it, and the button that says so or takes it back.",
+    "notYet": "Nobody has reviewed this book yet. Check its sources before you rely on it.",
+    "mark": "Mark as reviewed",
+    "done": "Someone here has reviewed this book.",
+    "unmark": "Take the mark off"
+  },
   "requests": {
     "title": "Ask me to look something up",
     "topicLabel": "Your question",

@@ -98,7 +98,7 @@ test('the stage, the shelves, a book and its pages', async () => {
 
   const book = await req('GET', '/api/book/0-t-2026-09-01-frost-dates');
   assert.equal(book.status, 200);
-  assert.deepEqual(Object.keys(book.body), ['id', 'title', 'kind', 'status', 'date', 'run', 'pages']);
+  assert.deepEqual(Object.keys(book.body), ['id', 'title', 'kind', 'status', 'date', 'run', 'pages', 'reviewed']);
   assert.deepEqual(Object.keys(book.body.pages[0]), ['n', 'name', 'kind', 'file']);
   const page = await req('GET', '/api/book/0-t-2026-09-01-frost-dates/page/2');
   assert.equal(page.status, 200);

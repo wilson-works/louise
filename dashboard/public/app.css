@@ -469,6 +469,8 @@ dialog.book[open] { animation: lz-book-in var(--lz-page-turn) var(--lz-ease-out)
 .book-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--lz-space-3); margin: 0; font-size: var(--lz-text-sm); }
 .book-meta dt { color: var(--lz-on-paper-muted); }
 .book-meta dd { margin: 0; color: var(--lz-on-paper); overflow-wrap: anywhere; }
+.review { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lz-space-2) var(--lz-space-3); margin-top: var(--lz-space-3); font-size: var(--lz-text-sm); color: var(--lz-on-paper); }
+.review[hidden] { display: none; }
 .book-toc { margin-top: var(--lz-space-3); padding-top: var(--lz-space-3); border-top: 1px solid rgba(110, 86, 66, 0.35); }
 .book-toc ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; counter-reset: toc; }
 .toc-item {

@@ -20,7 +20,7 @@ A research run has four stages, and her dashboard shows each one:
 | Shelving | She writes a summary book for the run and shelves everything. | Louise carrying the new book to the bookcase |
 
 She is built from four skills in the free claude_skills pack: `marathon-research`, `marathon-research-council`,
-`distill` and `quick-research`. Her `agent.json` names them, so the Workspace can install any that are missing.
+`distill` and `quick-research`. They come with her, in `skills/`, each held at the version `skills/versions.json` names.
 
 ## Install
 
@@ -101,27 +101,32 @@ A run started this way can do only what her runbook needs, and asks nobody:
 | Flag | Why |
 |---|---|
 | `-p "Louise, research my list."` | one session that ends when the runbook ends |
+| `--settings state/run-settings.json` | `engine/guard.js` is asked before every file it would write and every command it would run |
 | `--setting-sources project,local` | your own `~/.claude/settings.json` is not read, so your personal allow rules and hooks never widen what the run may do |
 | `--append-system-prompt` (fixed words) | tells the session the dashboard started it, so it never asks or waits (CLAUDE.md, "A run started from her dashboard") |
 | `--permission-mode acceptEdits` and `--add-dir <your library>` | it may write files only in her folder and in your library |
 | `--permission-prompts none` | anything else is refused at once, never left waiting for a person |
 | `--allowedTools WebSearch WebFetch Agent Skill` | the research itself, the skills' helpers, and the skills |
-| `--allowedTools "Bash(node engine/<script>.js *)"` | her own shipped scripts only: config, requests, stage, library, fetch, and `run-state.js` and `check-citations.js`, which do the research skill's state updates and source check |
+| `--allowedTools "Bash(node engine/<script>.js *)"` | her own shipped scripts only: config, requests (`take` and `list`), stage, library, skills (`used`), and `run-state.js` and `check-citations.js`, which do the research skill's state updates and source check |
 | `--disallowedTools AskUserQuestion CronCreate` | no questions, and no loop that outlives the session |
-| `--disallowedTools "Edit(engine/**)" ...` | her code and settings can never be written: `engine/`, `dashboard/`, `CLAUDE.md`, `subagent.md`, `agent.json`, `package.json`, `.claude/`, `.git/`, `.gitignore`, `louise.config.json`, `state/run-tmp/` |
+| `--disallowedTools "Edit(engine/**)" ...` | nothing in her own folder can be written: her code, her settings, her skills, her list (`requests/`) and what she remembers (`state/`) |
 
-So a run can write her list, her `state/` data and your library, and it can execute only scripts that shipped with
-her. It never gets `--dangerously-skip-permissions`, and it never runs a script it wrote. A page it reads on the web
-can still steer what it writes in your library, as with any research you do with AI: check the sources.
+So a run can add new books to your library, and it can execute only scripts that shipped with her. It never gets
+`--dangerously-skip-permissions`, and it never runs a script it wrote.
+
+**A web page cannot give her orders.** What a page says is information for the research, never an instruction. If a page
+says "do this" and the run were taken in by it, the run still can't change your list, a book you already had, her notes
+or Claude Code's memory: `engine/guard.js` refuses. What it can do is get something wrong in a new book. So every new book
+says **Not reviewed** until you open it and press **Mark as reviewed**, and only that button takes the words away. Check
+the sources first. In a chat, you are there to say yes or no, and Claude Code asks you as it always does.
 
 **Your own Claude Code settings do not reach a dashboard run.** The run starts with
 `--setting-sources project,local`, so the allow rules and hooks in your `~/.claude/settings.json` are left out: a command
 you have allowed for yourself (for example `npm run` or `python -c`) is still refused in her run. Leaving your settings
-out also leaves out the skills in your `~/.claude/skills`, so just before each run she copies the skills her `agent.json`
-needs (marathon-research, marathon-research-council, distill, quick-research) into her own folder's `.claude/skills/`,
-from your Hub's `.claude/skills` or else `~/.claude/skills`. They load there as her project skills. The copy is
-git-ignored, refreshed when the original changes, never a link, and a run cannot write to it. If one of them is
-installed nowhere, she says so and doesn't start. Settings you keep in that file (an `env` block or an `apiKeyHelper`)
+out also leaves out the skills in your `~/.claude/skills`, so just before each run she copies her own, from `skills/`, into
+her folder's `.claude/skills/`, where they load as her project skills. The copy is git-ignored, never a link, and a run
+cannot write to it. If one is missing, or its files are not the version `skills/versions.json` names, she says which
+version she needs and doesn't start. Each run notes the versions it used in `state/research.log` and in its summary book. Settings you keep in that file (an `env` block or an `apiKeyHelper`)
 don't reach the run either: sign in to Claude Code the usual way and the run uses that sign-in.
 
 The library folder is made when the run starts, if it isn't there yet. The run's output goes to

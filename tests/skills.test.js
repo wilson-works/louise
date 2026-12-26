@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * skills.test.js — engine/skills.js copies the skills her agent.json requires into her folder's .claude/skills before a
- * research run (so the run can leave the person's own settings out and still have them): copied from the Hub first,
- * else ~/.claude/skills; left alone when fresh; refreshed when the source is newer; reported missing when found
- * nowhere (and the research route then refuses with 409 no-skill); a link inside a source is never followed, and a
- * source folder that is itself a link is not used. Hermetic: fake Hub and home folders under the system's temp folder.
+ * skills.test.js — engine/skills.js (December 25 report, finding 10): her research skills come with her, each held at the
+ * version skills/versions.json names. The copies that ship are those versions; before a run they are copied into her
+ * folder's .claude/skills, a changed copy is put back, and a skill that is missing or changed is named with the version
+ * it should be (the research route then refuses with 409 no-skill and starts nothing). A link is never followed. A run's
+ * job names the versions it uses. Hermetic: temporary folders.
  */
 
 const { test } = require('node:test');
@@ -18,87 +18,76 @@ const { createServer } = require('../dashboard/server');
 const requests = require('../engine/requests');
 const { makeLibrary, tmpdir, write } = require('./fixtures');
 
-function setup() {
-  const home = tmpdir('sk-home');
-  const hub = tmpdir('sk-hub');
-  const homeDir = tmpdir('sk-user');
-  write(path.join(home, 'agent.json'), JSON.stringify({ requires: { skills: ['alpha', 'beta', '../evil', 'Bad Name'] } }));
-  write(path.join(hub, '.claude', 'skills', 'alpha', 'SKILL.md'), '# alpha from the hub\n');
-  write(path.join(homeDir, '.claude', 'skills', 'alpha', 'SKILL.md'), '# alpha from home\n');
-  write(path.join(homeDir, '.claude', 'skills', 'beta', 'SKILL.md'), '# beta from home\n');
-  write(path.join(homeDir, '.claude', 'skills', 'beta', 'refs', 'notes.md'), 'notes\n');
-  return { home, hub, homeDir, dest: (n) => path.join(home, '.claude', 'skills', n) };
+const HOME = path.join(__dirname, '..');
+
+/** Her folder with two small skills, named at the versions they are. */
+function setup(home) {
+  const h = home || tmpdir('sk-home');
+  write(path.join(h, 'agent.json'), JSON.stringify({ requires: { skills: ['alpha', 'beta', '../evil', 'Bad Name'] } }));
+  write(path.join(h, 'skills', 'alpha', 'SKILL.md'), '# alpha\n');
+  write(path.join(h, 'skills', 'beta', 'SKILL.md'), '# beta\n');
+  write(path.join(h, 'skills', 'beta', 'refs', 'notes.md'), 'notes\n');
+  const name = (n, version) => ({ version, sha256: skills.fingerprint(path.join(h, 'skills', n)) });
+  write(path.join(h, 'skills', 'versions.json'), JSON.stringify({ skills: { alpha: name('alpha', 'a1'), beta: name('beta', 'b2') } }));
+  return { home: h, src: (...p) => path.join(h, 'skills', ...p), dest: (...p) => path.join(h, '.claude', 'skills', ...p) };
 }
 
-test('required: only well-formed names from agent.json', () => {
+test('a fresh copy of her folder has every skill she requires, at the version it names', () => {
+  const all = skills.check(HOME);
+  assert.deepEqual(all.map((s) => s.name), ['marathon-research', 'marathon-research-council', 'distill', 'quick-research']);
+  for (const s of all) assert.ok(s.ok && s.version, `${s.name}: ${s.why}`);
+});
+
+test('copied in for a run, then fresh; a changed copy is put back; line endings do not matter', () => {
   const s = setup();
   assert.deepEqual(skills.required(s.home), ['alpha', 'beta']);
-  assert.equal(skills.sourceOf('../evil', { hub: s.hub, homeDir: s.homeDir }), null);
+  assert.deepEqual(skills.ensure({ home: s.home }), { copied: ['alpha', 'beta'], fresh: [], missing: [], used: ['alpha@a1', 'beta@b2'] });
+  assert.equal(fs.readFileSync(s.dest('beta', 'refs', 'notes.md'), 'utf8'), 'notes\n');
+  assert.deepEqual(skills.ensure({ home: s.home }).fresh, ['alpha', 'beta']);
+  fs.writeFileSync(s.dest('alpha', 'SKILL.md'), '# alpha, steered\n');
+  assert.deepEqual(skills.ensure({ home: s.home }).copied, ['alpha']);
+  assert.equal(fs.readFileSync(s.dest('alpha', 'SKILL.md'), 'utf8'), '# alpha\n');
+  fs.writeFileSync(s.src('alpha', 'SKILL.md'), '# alpha\r\n');
+  assert.equal(skills.check(s.home)[0].ok, true);
 });
 
-test('copied from the Hub first, else home; a real copy, not a link; then fresh; then refreshed when the source is newer', () => {
+test('missing, changed and unnamed skills are each said plainly, with the version', () => {
   const s = setup();
-  const r1 = skills.ensure({ home: s.home, hub: s.hub, homeDir: s.homeDir });
-  assert.deepEqual(r1, { copied: ['alpha', 'beta'], fresh: [], missing: [] });
-  assert.equal(fs.readFileSync(path.join(s.dest('alpha'), 'SKILL.md'), 'utf8'), '# alpha from the hub\n');
-  assert.equal(fs.readFileSync(path.join(s.dest('beta'), 'refs', 'notes.md'), 'utf8'), 'notes\n');
-  assert.equal(fs.lstatSync(s.dest('beta')).isSymbolicLink(), false);
-  assert.equal(fs.lstatSync(path.join(s.dest('beta'), 'SKILL.md')).isSymbolicLink(), false);
-
-  assert.deepEqual(skills.ensure({ home: s.home, hub: s.hub, homeDir: s.homeDir }), { copied: [], fresh: ['alpha', 'beta'], missing: [] });
-
-  const src = path.join(s.homeDir, '.claude', 'skills', 'beta', 'SKILL.md');
-  fs.writeFileSync(src, '# beta, newer\n');
-  const later = new Date(Date.now() + 60000);
-  fs.utimesSync(src, later, later);
-  assert.deepEqual(skills.ensure({ home: s.home, hub: s.hub, homeDir: s.homeDir }), { copied: ['beta'], fresh: ['alpha'], missing: [] });
-  assert.equal(fs.readFileSync(path.join(s.dest('beta'), 'SKILL.md'), 'utf8'), '# beta, newer\n');
-  assert.equal(fs.existsSync(path.join(s.dest('beta'), 'refs', 'notes.md')), true);
-
-  // A copy edited in place (or deleted) is put back from the source.
-  fs.rmSync(path.join(s.dest('alpha'), 'SKILL.md'));
-  assert.deepEqual(skills.ensure({ home: s.home, hub: s.hub, homeDir: s.homeDir }).copied, ['alpha']);
+  fs.writeFileSync(s.src('alpha', 'SKILL.md'), '# another alpha\n');
+  fs.rmSync(s.src('beta'), { recursive: true });
+  const r = skills.ensure({ home: s.home });
+  assert.deepEqual(r.missing.map(skills.problem), [
+    'the alpha skill, version a1, but the files in skills/alpha are not that version',
+    'the beta skill, version b2, but it is not in skills/beta',
+  ]);
+  assert.deepEqual([r.copied, r.used], [[], []]);
+  assert.equal(skills.check(s.home, ['gamma'])[0].why, 'unnamed');
 });
 
-test('missing when found nowhere, or with no SKILL.md, or over the size limit', () => {
-  const s = setup();
-  assert.deepEqual(skills.ensure({ home: s.home, hub: null, homeDir: tmpdir('sk-empty') }).missing, ['alpha', 'beta']);
-  const nomd = tmpdir('sk-nomd');
-  write(path.join(nomd, '.claude', 'skills', 'alpha', 'README.md'), 'no skill file\n');
-  assert.deepEqual(skills.ensure({ home: s.home, hub: null, homeDir: nomd, names: ['alpha'] }).missing, ['alpha']);
-  const big = tmpdir('sk-big');
-  write(path.join(big, '.claude', 'skills', 'alpha', 'SKILL.md'), '# alpha\n');
-  fs.writeFileSync(path.join(big, '.claude', 'skills', 'alpha', 'huge.bin'), Buffer.alloc(skills.MAX_BYTES + 1));
-  assert.deepEqual(skills.ensure({ home: s.home, hub: null, homeDir: big, names: ['alpha'] }).missing, ['alpha']);
-});
-
-test('a link inside a source is never followed, and a source folder that is a link is not used', () => {
+test('a link is never followed, and a skill over the size limit is not used', () => {
   const s = setup();
   const secret = tmpdir('sk-secret');
   write(path.join(secret, 'private.txt'), 'not to be copied\n');
-  const betaSrc = path.join(s.homeDir, '.claude', 'skills', 'beta');
-  fs.symlinkSync(secret, path.join(betaSrc, 'linked'), 'junction');
-  skills.ensure({ home: s.home, hub: null, homeDir: s.homeDir, names: ['beta'] });
-  assert.equal(fs.existsSync(path.join(s.dest('beta'), 'linked')), false);
-  assert.equal(fs.existsSync(path.join(s.dest('beta'), 'SKILL.md')), true);
-
-  const linkedHome = tmpdir('sk-linkhome');
-  fs.mkdirSync(path.join(linkedHome, '.claude', 'skills'), { recursive: true });
-  fs.symlinkSync(path.join(s.homeDir, '.claude', 'skills', 'alpha'), path.join(linkedHome, '.claude', 'skills', 'alpha'), 'junction');
-  assert.deepEqual(skills.ensure({ home: tmpdir('sk-home2'), hub: null, homeDir: linkedHome, names: ['alpha'] }).missing, ['alpha']);
+  fs.symlinkSync(secret, s.src('beta', 'linked'), 'junction');
+  skills.ensure({ home: s.home });
+  assert.equal(fs.existsSync(s.dest('beta', 'SKILL.md')), true);
+  assert.equal(fs.existsSync(s.dest('beta', 'linked')), false);
+  fs.writeFileSync(s.src('alpha', 'huge.bin'), Buffer.alloc(skills.MAX_BYTES + 1));
+  assert.equal(skills.check(s.home, ['alpha'])[0].why, 'missing');
 });
 
-test('POST /api/research refuses with 409 no-skill when a required skill is installed nowhere, and starts nothing', async () => {
+test('POST /api/research: 409 no-skill names the version it needs and starts nothing; a run\'s job names what it uses', async () => {
   const lib = makeLibrary();
-  write(path.join(lib.home, 'agent.json'), JSON.stringify({ requires: { skills: ['marathon-research'] } }));
+  const s = setup(lib.home);
   requests.add(requests.queueFile(lib.home), { topic: 'Frost dates for raised beds' });
   const fake = path.join(tmpdir('sk-fake'), 'fake-claude.js');
   write(fake, 'process.exit(0)\n');
-  let launched = false;
-  const server = createServer({ home: lib.home, roots: lib.roots, writeRoot: lib.root, claude: fake, hub: null, homeDir: tmpdir('sk-none'), launch: () => { launched = true; } });
+  const jobs = [];
+  const launch = (job) => { jobs.push(job); fs.writeFileSync(job.runFile, JSON.stringify({ token: job.token, pid: process.pid, ended: new Date().toISOString(), code: 0 })); };
+  const server = createServer({ home: lib.home, roots: lib.roots, writeRoot: lib.root, claude: fake, launch });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const res = await new Promise((resolve, reject) => {
+  const start = () => new Promise((resolve, reject) => {
     const rq = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/api/research', headers: { Host: `127.0.0.1:${port}`, 'Content-Type': 'application/json' } }, (r) => {
       let body = '';
       r.on('data', (c) => { body += c; });
@@ -107,9 +96,15 @@ test('POST /api/research refuses with 409 no-skill when a required skill is inst
     rq.on('error', reject);
     rq.end('{}');
   });
-  await new Promise((r) => server.close(r));
-  assert.equal(res.status, 409);
-  assert.equal(res.body.reason, 'no-skill');
-  assert.match(res.body.error, /^I need the marathon-research skill installed to research\./);
-  assert.equal(launched, false);
+  try {
+    fs.renameSync(s.src('beta'), s.src('beta-away'));
+    const no = await start();
+    assert.equal(no.status, 409);
+    assert.equal(no.body.reason, 'no-skill');
+    assert.match(no.body.error, /^To research I need the beta skill, version b2, but it is not in skills\/beta\./);
+    assert.equal(jobs.length, 0);
+    fs.renameSync(s.src('beta-away'), s.src('beta'));
+    assert.equal((await start()).status, 202);
+    assert.deepEqual(jobs[0].skills, ['alpha@a1', 'beta@b2']);
+  } finally { await new Promise((r) => server.close(r)); }
 });

@@ -24,7 +24,9 @@
  *   words(q)                            the normalised words
  *   read(file)                          the answers, oldest first (unreadable lines skipped)
  *   record(file, { q, book, helpful }, { known(id) }, now)
- *                                       appends one answer; throws with .status 400 (q, helpful) or 404 (book)
+ *                                       appends one answer; throws with .status 400 (q, helpful) or 404 (book).
+ *                                       A question of common words only has nothing to remember it by: nothing is
+ *                                       written, and the answer still counts as taken
  *   tally(answers, q)                   Map(book id -> { yes, no, net })
  */
 
@@ -71,11 +73,11 @@ function record(file, answer, opts, now) {
   if (typeof a.q !== 'string' || !a.q.trim()) throw bad(400, 'Say which question this answer is for.');
   const q = a.q.replace(/\s+/g, ' ').trim().slice(0, Q_MAX);
   const w = words(q);
-  if (!w.length) throw bad(400, 'That question has no words I can remember it by.');
   if (typeof a.helpful !== 'boolean') throw bad(400, 'Say yes or no: was this the book you needed?');
   if (typeof a.book !== 'string' || !/^[A-Za-z0-9._-]{1,200}$/.test(a.book) || !(o.known && o.known(a.book))) {
     throw bad(404, 'There is no such book on the shelves.');
   }
+  if (!w.length) return { remembered: read(file).length };
   const entry = { at: new Date(now || Date.now()).toISOString(), words: w, book: a.book, helpful: a.helpful };
   const kept = read(file).slice(-(KEEP - 1));
   kept.push(entry);
