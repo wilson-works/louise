@@ -55,16 +55,19 @@
  *   POST /api/research/stop  {}          stops the run she recorded: { running: false }; 409 (reason not-running) when
  *                                        there is none. The body is never read for a pid.
  *   POST /api/feedback { q, book, helpful }  remembers whether the book she brought for q was the one you needed
- *                                        (engine/feedback.js): { remembered: n }. q is cut to 300 characters; book must
- *                                        be on the shelves (404); helpful must be true or false (400).
+ *                                        (engine/feedback.js): { remembered: n }. q is cut to 300 characters; a q of
+ *                                        common words only is not kept; book must be on the shelves (404); helpful
+ *                                        must be true or false (400).
  *   POST /api/seen  { book }             the person has opened this book (sent when it is closed the first time):
  *                                        { seen: n, unseen: [{ id, title }] }; 404 when the book is not on the shelves.
+ *   POST /api/reviewed  { book, reviewed }  a person has reviewed this book, or takes that back (engine/reviewed.js):
+ *                                        { reviewed }; 404 when it is not on the shelves, 409 when it is an example or
+ *                                        not finished.
  * An error is { "error": "<a plain sentence>" } with a 4xx status (and a "reason" for the research routes).
  *
  *   createServer(opts)   the server, not yet listening (the tests use it). opts { home, roots, phoneHost, port,
- *                        writeRoot, claude, launch, hub, homeDir }: writeRoot and claude as engine/config.js gives
- *                        them; launch replaces how a run is started, hub and homeDir where her skills are copied from
- *                        (the tests pass a harmless fake and temporary folders)
+ *                        writeRoot, claude, launch }: writeRoot and claude as engine/config.js gives them; launch
+ *                        replaces how a run is started (the tests pass a harmless fake)
  */
 
 const fs = require('fs');
@@ -78,6 +81,7 @@ const requests = require('../engine/requests');
 const research = require('../engine/research');
 const feedback = require('../engine/feedback');
 const seen = require('../engine/seen');
+const reviewed = require('../engine/reviewed');
 
 const HOME = path.resolve(__dirname, '..');
 const BODY_MAX = 16 * 1024;
@@ -88,8 +92,12 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon',
   '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
-const PAGE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
-  "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+/** Who may show this page in a frame: the Workspace on this same computer, by the way in it was opened by. `host` is one
+ *  the server already answers to: this computer itself, or its own name on the private link. Nobody else ever. */
+const framers = (host) => (/^(localhost|127\.0\.0\.1)$/.test(host) ? 'http://localhost:*' : `https://${host}`);
+const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+const pageCsp = (req) => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+  "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors " + framers(hostOf(req));
 const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox";
 const HOLDING_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Louise</title></head><body style="font-family: Georgia, serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5">
@@ -121,7 +129,7 @@ function serveFile(res, file) {
   const type = TYPES[ext];
   if (!type) { fail(res, 404, 'Not found.'); return; }
   const headers = { 'Content-Type': type };
-  if (ext === '.html') headers['Content-Security-Policy'] = PAGE_CSP;
+  if (ext === '.html') headers['Content-Security-Policy'] = pageCsp(res.req);
   if (ext === '.svg') headers['Content-Security-Policy'] = SVG_CSP;
   send(res, 200, fs.readFileSync(file), headers);
 }
@@ -151,7 +159,8 @@ function createServer(opts) {
   const queueFile = requests.queueFile(home);
   const feedbackFile = feedback.feedbackFile(home);
   const seenFile = seen.seenFile(home);
-  const runOpts = { home, roots, writeRoot: o.writeRoot || null, claude: o.claude || null, launch: o.launch, hub: o.hub, homeDir: o.homeDir };
+  const reviewedFile = reviewed.reviewedFile(home);
+  const runOpts = { home, roots, writeRoot: o.writeRoot || null, claude: o.claude || null, launch: o.launch };
   const hosts = new Set(['127.0.0.1', 'localhost']);
   if (o.phoneHost) hosts.add(String(o.phoneHost).toLowerCase());
   const dirs = { public: path.join(home, 'dashboard', 'public'), art: path.join(home, 'art'), brand: path.join(home, 'brand') };
@@ -179,19 +188,22 @@ function createServer(opts) {
     if (p === '/api/library' && m === 'GET') {
       const ix = index();
       const view = library.shelves(ix, { arrange: url.searchParams.get('arrange') || 'topic', q: url.searchParams.get('q') || '' });
+      const marks = reviewed.marks(reviewedFile);
+      for (const b of view.books) b.reviewed = reviewed.of(marks, ix, ix.byId.get(b.id));
       return json(res, 200, Object.assign(view, { unseen: seen.unseen(seenFile, ix) }));
     }
     if (p === '/api/requests' && m === 'GET') return json(res, 200, { requests: requests.list(queueFile) });
     if (p === '/api/research' && m === 'GET') return json(res, 200, research.status(runOpts));
     let bm = /^\/api\/book\/([A-Za-z0-9._-]{1,200})$/.exec(p);
     if (bm && m === 'GET') {
-      const v = library.bookView(index(), bm[1]);
-      return v ? json(res, 200, v) : fail(res, 404, 'There is no such book on the shelves.');
+      const ix = index();
+      const v = library.bookView(ix, bm[1]);
+      return v ? json(res, 200, Object.assign(v, { reviewed: reviewed.of(reviewed.marks(reviewedFile), ix, ix.byId.get(v.id)) })) : fail(res, 404, 'There is no such book on the shelves.');
     }
     bm = /^\/api\/book\/([A-Za-z0-9._-]{1,200})\/page\/(\d{1,4})$/.exec(p);
     if (bm && m === 'GET') return json(res, 200, library.readPage(index(), bm[1], Number(bm[2])));
 
-    const POSTS = ['/api/fetch', '/api/request', '/api/request/remove', '/api/research', '/api/research/stop', '/api/research/resume', '/api/feedback', '/api/seen'];
+    const POSTS = ['/api/fetch', '/api/request', '/api/request/remove', '/api/research', '/api/research/stop', '/api/research/resume', '/api/feedback', '/api/seen', '/api/reviewed'];
     if (POSTS.includes(p) && m === 'POST') {
       const refused = postRefused(req);
       if (refused) return fail(res, 403, refused);
@@ -202,6 +214,7 @@ function createServer(opts) {
       }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(res, 400, 'Send one JSON object.');
       if (p === '/api/fetch') return json(res, 200, fetcher.fetchBook(body.q, { roots, stateFile, feedbackFile }));
+      if (p === '/api/reviewed') return json(res, 200, reviewed.mark(reviewedFile, index(), body.book, body.reviewed));
       if (p === '/api/seen') return json(res, 200, seen.mark(seenFile, index(), body.book));
       if (p === '/api/feedback') {
         const ix = index();
@@ -231,7 +244,7 @@ function createServer(opts) {
     try { parts = url.pathname.split('/').slice(1).map(decodeURIComponent); } catch (_) { return fail(res, 400, 'That address is not readable.'); }
     if (url.pathname === '/') {
       const index = within(dirs.public, ['index.html']);
-      return index ? serveFile(res, index) : send(res, 200, HOLDING_PAGE, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_CSP });
+      return index ? serveFile(res, index) : send(res, 200, HOLDING_PAGE, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': pageCsp(res.req) });
     }
     if (url.pathname === '/art.svg' || url.pathname === '/mark.svg') {
       const f = within(home, [url.pathname.slice(1)]);

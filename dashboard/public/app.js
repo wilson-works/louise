@@ -29,6 +29,8 @@
 // - A book opened by a question asks "Was this the book you needed?". Yes or No posts /api/feedback { q, book,
 //   helpful }; on No she opens the next of that fetch's matches and asks again; when none are left she offers to add
 //   the question to her list (/api/request).
+// - A finished book nobody has reviewed says so when it is open, with "Mark as reviewed" (posts /api/reviewed { book,
+//   reviewed }), and in its name on the shelf. The invented examples say nothing.
 // - Research my list: GET /api/research every 4 s says whether a run is going, how many questions wait and whether
 //   Claude Code is here. "Research my list" posts /api/research; "Stop" (shown while a run is going) posts
 //   /api/research/stop. The start button stays focusable when it cannot be used (aria-disabled) and says why beside
@@ -86,6 +88,7 @@
     'kind_run-summary': 'Run summary',
     sceneMissing: 'Louise is at her desk.',
     arranged: '{n} shelves, arranged by {by}.',
+    notReviewed: 'Not reviewed',
     oneShelf: '1 shelf, arranged by {by}.',
     examples: 'These are example books, invented so the shelves are not empty. Your own research takes their place.',
   };
@@ -157,15 +160,16 @@
   }
   async function postJSON(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`${r.status}`);
+    // A refusal says why in { error }; only silence means the dashboard is down.
+    if (!r.ok) throw Object.assign(new Error(`${r.status}`), { said: (await r.json().catch(() => ({}))).error });
     return r.json();
   }
-  // A POST whose refusal (409 with { error, reason }) is an answer, not a failure.
+  // A POST whose refusal ({ error }, and a reason her copy may have words for) is an answer, not a failure.
   async function postAnswer(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
     let data = {};
     try { data = await r.json(); } catch (e) { data = {}; }
-    if (!r.ok && !(r.status === 409 && data.reason)) throw new Error(`${r.status}`);
+    if (!r.ok && !data.error) throw new Error(`${r.status}`);
     return Object.assign({ ok: r.ok }, data);
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -539,7 +543,7 @@
     try {
       await postJSON('/api/request/remove', { topic: r.topic, at: r.at || null });
     } catch (e) {
-      if (e.message !== '404') { status.textContent = ui('requestFailed'); return; }
+      if (e.message !== '404') { status.textContent = e.said || ui('requestFailed'); return; }
       gone = true;
     }
     state.asking = null;
@@ -685,7 +689,7 @@
       framing.value = '';
       loadQueue();
     } catch (err) {
-      status.textContent = ui('requestFailed');
+      status.textContent = err.said || ui('requestFailed');
     } finally {
       btn.removeAttribute('aria-disabled');
     }
@@ -739,7 +743,7 @@
     btn.style.setProperty('--tone', ((hash % 5) * 0.04).toFixed(2));
     const kind = b.kind && b.kind !== 'topic' ? ui(`kind_${b.kind}`) : '';
     // In the order the flat rows show it (SC 2.5.3): the title, then the date, kind and status.
-    btn.setAttribute('aria-label', [b.title, dateText(b.date), kind, statusText(b.status)].filter(Boolean).join(', '));
+    btn.setAttribute('aria-label', [b.title, dateText(b.date), kind, statusText(b.status), b.reviewed === false ? ui('notReviewed') : ''].filter(Boolean).join(', '));
     btn.title = b.title;
     const title = document.createElement('span');
     title.className = 'spine-title';
@@ -748,7 +752,7 @@
     const meta = document.createElement('span');
     meta.className = 'spine-meta';
     meta.setAttribute('aria-hidden', 'true'); // the button's name already says all of it
-    meta.textContent = [dateText(b.date), kind, b.status && b.status !== 'finished' ? statusText(b.status) : ''].filter(Boolean).join(' · ');
+    meta.textContent = [dateText(b.date), kind, b.status && b.status !== 'finished' ? statusText(b.status) : '', b.reviewed === false ? ui('notReviewed') : ''].filter(Boolean).join(' · ');
     btn.append(title, meta);
     if (b.status && b.status !== 'finished') {
       const mark = document.createElement('span');
@@ -900,7 +904,7 @@
     status.textContent = '';
     let res;
     try { res = await postJSON('/api/fetch', { q }); }
-    catch (err) { state.holdUntil = 0; status.textContent = ui('fetchFailed'); return; }
+    catch (err) { state.holdUntil = 0; status.textContent = err.said || ui('fetchFailed'); return; }
     await sleep(Math.max(0, hold - (Date.now() - started)));
     state.holdUntil = 0;
     const matches = Array.isArray(res.matches) ? res.matches : [];
@@ -962,6 +966,7 @@
       li.append(b);
       toc.append(li);
     });
+    showReview();
     showVerdict();
     const card = book.pages.findIndex((p) => p.kind === 'card' || p.name === 'card');
     const dlg = $('book');
@@ -1052,6 +1057,26 @@
     row.scrollLeft += (r.left - o.left) - (o.width - r.width) / 2;
   }
 
+  // ---------------------------------------------------------------- has a person reviewed it?
+  function showReview(said) {
+    const { reviewed } = state.book;
+    const words = copy.review || {};
+    $('review').hidden = typeof reviewed !== 'boolean';
+    $('review-said').textContent = said || (reviewed ? words.done : words.notYet) || '';
+    $('review-mark').textContent = (reviewed ? words.unmark : words.mark) || '';
+  }
+
+  async function markReviewed() {
+    const book = state.book;
+    if (!book) return;
+    let said = '';
+    try {
+      book.reviewed = (await postJSON('/api/reviewed', { book: book.id, reviewed: !book.reviewed })).reviewed;
+      loadLibrary();
+    } catch (e) { said = e.said || ui('requestFailed'); }
+    if (state.book === book) showReview(said);
+  }
+
   // ---------------------------------------------------------------- was this the book you needed?
   function showVerdict(said) {
     const v = $('verdict');
@@ -1079,7 +1104,7 @@
     try {
       await postJSON('/api/feedback', { q: asked.q, book: book.id, helpful });
     } catch (e) {
-      said.textContent = ui('requestFailed');
+      said.textContent = e.said || ui('requestFailed');
       return;
     }
     const f = copy.feedback || {};
@@ -1114,7 +1139,7 @@
       said.focus();
       loadQueue();
     } catch (e) {
-      said.textContent = ui('requestFailed');
+      said.textContent = e.said || ui('requestFailed');
     }
   }
 
@@ -1146,6 +1171,7 @@
     $('run-start').addEventListener('click', startResearch);
     $('run-resume').addEventListener('click', resumeResearch);
     $('run-stop').addEventListener('click', stopResearch);
+    $('review-mark').addEventListener('click', markReviewed);
     $('verdict-yes').addEventListener('click', () => answer(true));
     $('verdict-no').addEventListener('click', () => answer(false));
     $('verdict-add').addEventListener('click', addAskedToList);

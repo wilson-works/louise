@@ -31,6 +31,8 @@
  *   node engine/requests.js list
  *   node engine/requests.js add "<topic>" ["<framing>"]
  *   node engine/requests.js take        prints the file to pass to marathon-research as --queue
+ * In a run started from her dashboard (LOUISE_RUN is set, engine/research-run.js) add is refused, and take gives that
+ * run one list: asked again, it prints the same file, so requests that came in since stay on her list.
  */
 
 const fs = require('fs');
@@ -128,7 +130,21 @@ function take(file, now) {
   return to;
 }
 
-module.exports = { queueFile, resumeFile, add, list, remove, take, parse, split, HEADER, LIST_MAX };
+/** take for one run, known by its token: the same file every time it asks (kept in state/run-list.json). */
+function takeForRun(home, token, now) {
+  const note = path.join(home, 'state', 'run-list.json');
+  let had = null;
+  try { had = JSON.parse(fs.readFileSync(note, 'utf8')); } catch (_) { had = null; }
+  if (had && had.token === token) return had.file;
+  const file = take(queueFile(home), now);
+  if (file) {
+    fs.mkdirSync(path.dirname(note), { recursive: true });
+    fs.writeFileSync(note, `${JSON.stringify({ token, file })}\n`, 'utf8');
+  }
+  return file;
+}
+
+module.exports = { queueFile, resumeFile, add, list, remove, take, takeForRun, parse, split, HEADER, LIST_MAX };
 
 if (require.main === module) {
   const config = require('./config');
@@ -137,6 +153,8 @@ if (require.main === module) {
   let cfg;
   try { cfg = config.load(); } catch (e) { out(e.message); process.exit(1); }
   const file = queueFile(cfg.home);
+  const run = process.env.LOUISE_RUN;
+  if (run && cmd === 'add') { out('A research run does not add to her list.'); process.exit(2); }
   if (cmd === 'list' || !cmd) {
     const rs = list(file);
     if (!rs.length) { out("Louise's list is empty."); process.exit(0); }
@@ -147,7 +165,7 @@ if (require.main === module) {
     try { out(`On Louise's list as number ${add(file, { topic: a, framing: b }).queued}.`); process.exit(0); } catch (e) { out(e.message); process.exit(2); }
   }
   if (cmd === 'take') {
-    const to = take(file);
+    const to = run ? takeForRun(cfg.home, run) : take(file);
     if (!to) { out("Louise's list is empty: nothing to research."); process.exit(1); }
     out(to);
     process.exit(0);

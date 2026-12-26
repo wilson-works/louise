@@ -2,7 +2,7 @@
 
 /**
  * feedback.test.js — engine/feedback.js and POST /api/feedback: what Louise remembers about the books she fetched.
- * An answer is refused when it is malformed, names a book that is not on the shelves, or comes from another site;
+ * A question of common words only is answered and not kept. An answer is refused when it is malformed, names a book that is not on the shelves, or comes from another site;
  * a Yes moves a book up for similar questions and a No moves it down; the file keeps the last 2,000 answers; a book
  * that has gone is ignored; and the next-match flow the page runs (No, then the next of the fetch's matches) is
  * backed by what the server answers. Hermetic: temporary folders, a port from the system.
@@ -73,18 +73,21 @@ test('tally: an answer counts when it shares at least half of the new question\'
   assert.equal(feedback.tally(answers, 'garden fence paint colour').size, 0);
 });
 
-test('record refuses a missing question, a question with no words, a missing yes/no and an unknown book', () => {
+test('record refuses a missing question, a missing yes/no and an unknown book', () => {
   const file = path.join(tmpdir('fb'), 'state', 'feedback.jsonl');
   const known = (id) => id === FROST;
   const bad = [
     [{ book: FROST, helpful: true }, 400], [{ q: '   ', book: FROST, helpful: true }, 400], [{ q: 42, book: FROST, helpful: true }, 400],
-    [{ q: 'the what', book: FROST, helpful: true }, 400], [{ q: 'frost', book: FROST }, 400], [{ q: 'frost', book: FROST, helpful: 'yes' }, 400],
+    [{ q: 'the what', book: 'nope', helpful: true }, 404], [{ q: 'the what', book: FROST }, 400], [{ q: 'frost', book: FROST }, 400], [{ q: 'frost', book: FROST, helpful: 'yes' }, 400],
     [{ q: 'frost', book: 'nope', helpful: true }, 404], [{ q: 'frost', book: '../../etc', helpful: true }, 404], [{ q: 'frost', helpful: true }, 404],
   ];
   for (const [answer, status] of bad) {
     assert.throws(() => feedback.record(file, answer, { known }), (e) => e.status === status, JSON.stringify(answer));
   }
   assert.equal(fs.existsSync(file), false, 'nothing was written');
+  // Only filler words ("when"): Yes and No both go through, with nothing to remember them by.
+  for (const helpful of [true, false]) assert.deepEqual(feedback.record(file, { q: 'when', book: FROST, helpful }, { known }), { remembered: 0 });
+  assert.equal(fs.existsSync(file), false, 'and still nothing was written');
   const long = `frost ${'x'.repeat(400)} lettuce`;
   feedback.record(file, { q: long, book: FROST, helpful: true }, { known });
   const [kept] = feedback.read(file);
