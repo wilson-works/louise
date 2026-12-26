@@ -79,7 +79,7 @@ test('a reviewed book is not reviewed once what it shows has changed, on the she
   await says(true, 'an unrelated new book');
 
   const changes = {
-    'a new card that names it': () => write(at('summaries', 'planting.md'), '# Planting\n\nSee 2026-09-01-frost-dates.\n'),
+    'a new card that names it': () => write(at('summaries', 'planting.md'), '# Planting\n\nSee 2026-09-01-frost-dates for the dates.\n'),
     'new council notes that name it': () => write(at('council', 'council-summary-2026-12-25T10-00.md'), '# Notes\n\n### 2026-09-01-frost-dates\n'),
     'a changed page': () => write(at('2026-09-01-frost-dates', '01-overview.md'), '# Overview\n\nPlant in March [^1].\n'),
   };
@@ -104,7 +104,7 @@ test('her look-up says "Not reviewed" when a new card has joined a reviewed book
   };
   reviewed.mark(reviewed.reviewedFile(own.home), library.buildIndex(own.roots), FROST, true);
   assert.doesNotMatch(lookUp(), /Not reviewed/);
-  write(path.join(own.root, 'summaries', 'planting.md'), '# Planting\n\nSee 2026-09-01-frost-dates.\n');
+  write(path.join(own.root, 'summaries', 'planting.md'), '# Planting\n\nSee 2026-09-01-frost-dates for the dates.\n');
   const now = lookUp();
   assert.match(now, /Summary card: .*planting\.md/);
   assert.match(now, /Not reviewed/);
