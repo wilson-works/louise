@@ -30,7 +30,8 @@
  *
  * CLI (from her folder):
  *   node engine/library.js find "<question>"            the best matching books, with their summary cards and pages,
- *                                                       and what people said before about each for a question like it
+ *                                                       what people said before about each for a question like it, and
+ *                                                       whether a person has reviewed it (engine/reviewed.js)
  *   node engine/library.js list [--arrange topic|run|month|status] [--q <words>]
  *   Add --json to either for the raw answer.
  */
@@ -504,6 +505,7 @@ module.exports = {
 
 if (require.main === module) {
   const config = require('./config');
+  const reviewed = require('./reviewed');
   const out = (s = '') => process.stdout.write(`${s}\n`);
   const argv = process.argv.slice(2);
   const flag = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? (argv[i + 1] || '') : null; };
@@ -512,17 +514,19 @@ if (require.main === module) {
   try { cfg = config.load(); } catch (e) { out(e.message); process.exit(1); }
   const index = get(cfg.roots);
   const cmd = argv[0];
+  const marks = reviewed.marks(reviewed.reviewedFile(cfg.home));
 
   if (cmd === 'find') {
     const q = argv.slice(1).filter((a) => !a.startsWith('--')).join(' ');
     if (!q.trim()) { out('Say what to look for: node engine/library.js find "frost dates"'); process.exit(2); }
     const hits = find(index, q, { feedback: feedback.read(feedback.feedbackFile(cfg.home)) }).slice(0, 5);
-    if (json) { out(JSON.stringify(hits.map((h) => Object.assign(bookView(index, h.book.id), { score: h.score, yes: h.yes, no: h.no, root: h.book.rootPath })), null, 2)); process.exit(0); }
+    if (json) { out(JSON.stringify(hits.map((h) => Object.assign(bookView(index, h.book.id), { reviewed: reviewed.of(marks, index, h.book), score: h.score, yes: h.yes, no: h.no, root: h.book.rootPath })), null, 2)); process.exit(0); }
     if (!hits.length) { out(`Nothing on the shelves for "${q}". Louise can research it: add it to her queue.`); process.exit(1); }
     hits.forEach((h, i) => {
       const b = h.book;
       out(`${i + 1}. ${b.title}  [${b.kind}, ${STATUS_LABEL[b.status].toLowerCase()}${b.date ? `, ${b.date}` : ''}${b.run ? `, run ${b.run}` : ''}]  id ${b.id}`);
       if (h.yes || h.no) out(`   Asked before: for a question like this, ${h.yes} said it was the book they needed and ${h.no} said it was not.`);
+      if (reviewed.of(marks, index, b) === false) out('   Not reviewed: nobody has checked this book yet.');
       const card = b.pages.find((p) => p.kind === 'card');
       if (card) out(`   Summary card: ${card.file}`);
       for (const p of b.pages.filter((x) => x !== card)) out(`   ${p.name}: ${p.file}`);

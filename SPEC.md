@@ -32,8 +32,8 @@ like shelves of books, and fetches any of it when you ask. She installs into any
 | Final summary | Louise's own step | the run's summary book, and the library index rebuilt |
 | Quick answers | `quick-research` | an inline answer with sources |
 
-`agent.json` names these under `requires.skills`; `install-agent` installs any that are missing from the Workspace's
-pinned pack.
+They ship with her in `skills/<name>/`. `skills/versions.json` names each one's version (the pack's commit) and the
+fingerprint of its files; `engine/skills.js` checks both before a run. `agent.json` names them under `requires.skills`.
 
 ## Repository layout and who owns what
 
@@ -48,7 +48,8 @@ pinned pack.
 | `art/` | the scenes and their parts (SVG) | D |
 | `dashboard/public/` | the dashboard page (`index.html`, `app.js`, `app.css`), no build step | D |
 | `dashboard/server.js` | the dashboard server: static files and the JSON API below. Node built-ins only | E |
-| `engine/` | `config.js`, `library.js` (the index), `stage.js` (the stage file and its CLI), `fetch.js`, `requests.js` | E |
+| `engine/` | `config.js`, `library.js` (the index), `stage.js` (the stage file and its CLI), `fetch.js`, `requests.js`, `guard.js` (what a run may write), `reviewed.js` | E |
+| `skills/` | the research skills, each at a named version | E |
 | `examples/library/` | a small invented library (5 or 6 topics, one run, one council, cards) for development, demos and the videos | E |
 | `louise.config.example.json` | the library roots, the port | E |
 | `tests/` | `node:test`, written for the gate, not run by builders | E (D may add UI tests) |
@@ -138,19 +139,23 @@ a small "Remove" that asks once before it takes the request off.
 |---|---|
 | `GET /health` | `{"ok":true}` (no token, ever: the office probes it) |
 | `GET /api/stage` | the stage object above |
-| `GET /api/library?arrange=topic\|run\|month\|status&q=` | `{ "sections": [{ "id", "label", "count" }], "books": [{ "id", "title", "section", "kind": "topic\|council\|run-summary", "status": "finished\|in-progress\|failed\|flagged", "date", "run", "sources", "lines", "pages": n }], "examples": true\|false, "unseen": [{ "id", "title" }] }` (`examples`: the shelves hold only the invented examples; `unseen`: finished books you have not opened yet, newest first, whatever the search) |
-| `GET /api/book/<id>` | `{ "id", "title", "kind", "status", "date", "run", "pages": [{ "n", "name", "kind", "file" }] }` (page `kind`: `brief`, `report`, `sources`, `card`, `council`, `validation`, `transcript`, `run-summary`, `note`; `name` comes from `brand/copy.json` `book.pageNames`) |
+| `GET /api/library?arrange=topic\|run\|month\|status&q=` | `{ "sections": [{ "id", "label", "count" }], "books": [{ "id", "title", "section", "kind": "topic\|council\|run-summary", "status": "finished\|in-progress\|failed\|flagged", "date", "run", "sources", "lines", "pages": n, "reviewed": true\|false\|null }], "examples": true\|false, "unseen": [{ "id", "title" }] }` (`examples`: the shelves hold only the invented examples; `unseen`: finished books you have not opened yet, newest first, whatever the search; `reviewed`: has a person reviewed it, `null` for an example or a book that is not finished) |
+| `GET /api/book/<id>` | `{ "id", "title", "kind", "status", "date", "run", "pages": [{ "n", "name", "kind", "file" }], "reviewed" }` (page `kind`: `brief`, `report`, `sources`, `card`, `council`, `validation`, `transcript`, `run-summary`, `note`; `name` comes from `brand/copy.json` `book.pageNames`) |
 | `GET /api/book/<id>/page/<n>` | `{ "n", "name", "kind", "markdown" }`: only a file inside a configured library root, at most 512 KB |
 | `POST /api/fetch` `{ "q" }` | `{ "book": "<id>" or null, "matches": [ids] }`, and the stage goes to `fetching` |
 | `POST /api/request` `{ "topic", "framing" }` | appended to `requests/queue.md` in marathon-research's queue format; `{ "queued": n }` |
 | `POST /api/request/remove` `{ "topic", "at" }` | takes that request off her list (the "Remove" by each one), leaving every other line as written; `{ "removed": true, "queued": n }`; `404` when it is not on the list any more |
 | `GET /api/requests` | `{ "requests": [{ "topic", "framing", "at" }] }` |
 | `GET /api/research` | `{ "running", "since", "waiting", "claude", "claudeFrom", "unfinished" }`: is a run of her list going, how many questions wait, is Claude Code here and where she found it (plain words), and `unfinished` `{ "why": "interrupted\|stopped\|ended-early", "at", "n", "of", "left" }` when her last run stopped at topic `n` of `of` with `left` topics not finished (else `null`). A run whose runner and program have gone is found here and marked interrupted |
-| `POST /api/research` `{}` | starts one run of her list (`engine/research.js`: Claude Code headless in her folder, fixed arguments); `202 { "running": true }`, or `409 { "error", "reason": "empty\|running\|no-claude\|no-library\|no-skill\|interrupted" }` (`interrupted`: her last run stopped without finishing, so it is picked up first); before it starts, the skills her `agent.json` requires are copied into her `.claude/skills/` (`engine/skills.js`), and the run leaves the user's own settings out (`--setting-sources project,local`) |
+| `POST /api/research` `{}` | starts one run of her list (`engine/research.js`: Claude Code headless in her folder, fixed arguments); `202 { "running": true }`, or `409 { "error", "reason": "empty\|running\|no-claude\|no-library\|no-skill\|interrupted" }` (`interrupted`: her last run stopped without finishing, so it is picked up first); `no-skill` names the skill and the version it needs; before it starts, her skills are copied from `skills/` into her `.claude/skills/` (`engine/skills.js`), what is on the shelves is written down so the run cannot change it (`engine/guard.js`), and the run leaves the user's own settings out (`--setting-sources project,local`) |
 | `POST /api/research/resume` `{}` | "Pick up where I left off": one run, with the same fixed arguments, over exactly the topics her last run did not finish (`engine/resume.js`), word for word with their request times, in order; `202 { "running": true, "resumed": n }`, or `409` as above, or `nothing-left` |
 | `POST /api/research/stop` `{}` | stops the run she recorded, and only it; her stage goes to `idle`; `409` (`not-running`) when there is none |
-| `POST /api/feedback` `{ "q", "book", "helpful" }` | remembers whether the book she brought for `q` was the one you needed, in `state/feedback.jsonl`; `{ "remembered": n }` |
+| `POST /api/feedback` `{ "q", "book", "helpful" }` | remembers whether the book she brought for `q` was the one you needed, in `state/feedback.jsonl`; `{ "remembered": n }`. A question of common words only ("when") is answered the same way and not kept |
 | `POST /api/seen` `{ "book" }` | you have opened this book (sent when it is closed the first time), kept in `state/seen.json`; `{ "seen": n, "unseen": [{ "id", "title" }] }`; `404` when the book is not on the shelves |
+| `POST /api/reviewed` `{ "book", "reviewed" }` | a person has reviewed this book, or takes that back, kept in `state/reviewed.json` and never in the book; `{ "reviewed" }`; `404` when it is not on the shelves, `409` for an example or a book that is not finished |
+
+Every refusal is `{ "error" }` with a plain sentence, and her page shows that sentence. It says the dashboard may be down
+only when no answer came.
 
 The server binds 127.0.0.1 only, answers only Host `127.0.0.1`, `localhost` or the host in its own `door.phone`, reads
 only inside the configured library roots, and writes only `state/` and `requests/`. The one program it starts is a
@@ -180,7 +185,7 @@ Each root is read one level deep where the layout says so, never further, and li
 | `flagged/<YYYY-MM-DD>-<slug>/` | a topic that failed its citation check, with `_validation-report.md` | a `topic` book, `flagged` |
 | `summaries/<card>.md` | distill's summary card; `_index.md` (at the root) links each card to its topic | a page of its topic; a card with no topic on the shelves is a `topic` book of its own |
 | `council/council-summary-<timestamp>.md` | a council's proceedings (`council-transcript-<timestamp>.md` is its second page) | a `council` book, and a "Reading-room notes" page on every topic it names |
-| `runs/<run>.md` | Louise's run summary book, with front matter `run`, `title`, `date`, `topics: [slugs]`, `council` | a `run-summary` book; its `topics` give each topic its `run` |
+| `runs/<run>.md` | Louise's run summary book, with front matter `run`, `title`, `date`, `topics: [slugs]`, `council`, `skills` (the versions it used) | a `run-summary` book; its `topics` give each topic its `run` |
 | `marathon-research-state.json` | the run in progress | each wave's topic gets that run; the stage rules read it |
 
 A book's id is `<root number>-<t|f|x|s|c|r>-<folder or file name>`. An id is only ever looked up in the index, never

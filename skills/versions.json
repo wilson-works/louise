@@ -1,0 +1,23 @@
+{
+  "_": "The research skills Louise works by, each held at one version. engine/skills.js checks the files in skills/<name>/ against sha256 before a run, and says how to take a newer version. MIT, from the public pack named here.",
+  "from": "https://github.com/wilson-works/claude_skills",
+  "commit": "0b293a8ef8a9dbc0c76ca5766efc1b75c73ec865",
+  "skills": {
+    "marathon-research": {
+      "version": "0b293a8",
+      "sha256": "a9367dfe9d2010b9e516bbeb5400e74b3cc3b6eba450e4d0f890953cc1b1277e"
+    },
+    "marathon-research-council": {
+      "version": "0b293a8",
+      "sha256": "1ed4db853df5cad9fd7df6a335792e239e2376c6372c5a8a046f264c0f8fde92"
+    },
+    "distill": {
+      "version": "0b293a8",
+      "sha256": "45aad28b1b90f4f2081958f22b42eabe7444b26df156e2c9775c5e69c99c485e"
+    },
+    "quick-research": {
+      "version": "0b293a8",
+      "sha256": "e51b99608249dca6762fa9efe3e44ad9b641b5af38ef595dda725195c01df8c9"
+    }
+  }
+}

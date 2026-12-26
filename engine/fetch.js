@@ -18,6 +18,7 @@
 const library = require('./library');
 const stage = require('./stage');
 const feedback = require('./feedback');
+const reviewed = require('./reviewed');
 
 const Q_MAX = 200;
 
@@ -51,6 +52,7 @@ if (require.main === module) {
   const index = library.get(cfg.roots);
   const b = index.byId.get(res.book);
   out(`${b.title}  [${b.kind}${b.date ? `, ${b.date}` : ''}]  id ${b.id}`);
+  if (reviewed.of(reviewed.marks(reviewed.reviewedFile(cfg.home)), index, b) === false) out('  Not reviewed: nobody has checked this book yet.');
   const card = b.pages.find((p) => p.kind === 'card');
   if (card) out(`  Summary card: ${card.file}`);
   for (const p of b.pages.filter((x) => x !== card)) out(`  ${p.name}: ${p.file}`);
