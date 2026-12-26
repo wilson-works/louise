@@ -56,6 +56,17 @@ test('what a planted page asks for is refused: her list, her state, her files, m
   assert.ok(ask('PowerShell', { command: 'node engine/config.js' }));
 });
 
+test('a new book that would hide one she had, at the top or under marathons/, is refused; another shelf is not', () => {
+  const put = (...p) => ask('Write', { file_path: inLib(...p), content: 'x' });
+  assert.match(put('2026-08-20-rain-barrels', '01-overview.md'), /^marathons\/2026-08-20-rain-barrels was on the shelves before this run, and a book with the same name would hide it\./);
+  for (const p of [['2026-08-20-Rain-Barrels', 'meta.json'], ['marathons', '2026-09-01-frost-dates', '01-overview.md'], ['failed', '2026-08-20-the-best-hose.md'],
+    ['marathons', 'failed', '2026-09-01-the-best-garden', '00-brief.md'], ['marathons', 'flagged', '2026-10-02-quiet-office.md']]) {
+    assert.match(put(...p), /would hide it/, p.join('/'));
+  }
+  // The same question on a different shelf is another book.
+  assert.equal(put('2026-09-01-the-best-garden', '01-overview.md'), null);
+});
+
 test('a link inside the library does not lead out of it', () => {
   const out = path.join(lib.home, 'outside');
   fs.mkdirSync(out, { recursive: true });

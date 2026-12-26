@@ -152,7 +152,7 @@ a small "Remove" that asks once before it takes the request off.
 | `POST /api/research/stop` `{}` | stops the run she recorded, and only it; her stage goes to `idle`; `409` (`not-running`) when there is none |
 | `POST /api/feedback` `{ "q", "book", "helpful" }` | remembers whether the book she brought for `q` was the one you needed, in `state/feedback.jsonl`; `{ "remembered": n }`. A question of common words only ("when") is answered the same way and not kept |
 | `POST /api/seen` `{ "book" }` | you have opened this book (sent when it is closed the first time), kept in `state/seen.json`; `{ "seen": n, "unseen": [{ "id", "title" }] }`; `404` when the book is not on the shelves |
-| `POST /api/reviewed` `{ "book", "reviewed" }` | a person has reviewed this book, or takes that back, kept in `state/reviewed.json` and never in the book; `{ "reviewed" }`; `404` when it is not on the shelves, `409` for an example or a book that is not finished |
+| `POST /api/reviewed` `{ "book", "reviewed" }` | a person has reviewed this book, or takes that back, kept in `state/reviewed.json` with a fingerprint of the title and pages, and never in the book; `{ "reviewed" }`; `404` when it is not on the shelves, `409` for an example, a book that is not finished, or one with a page that cannot be read. A run cannot change an old book's own files, but a new card or council notes can still join it; then, or when a page changes, `reviewed` is `false` until a person marks it again |
 
 Every refusal is `{ "error" }` with a plain sentence, and her page shows that sentence. It says the dashboard may be down
 only when no answer came.
