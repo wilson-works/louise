@@ -115,10 +115,12 @@ So a run can add new books to your library, and it can execute only scripts that
 `--dangerously-skip-permissions`, and it never runs a script it wrote.
 
 **A web page cannot give her orders.** What a page says is information for the research, never an instruction. If a page
-says "do this" and the run were taken in by it, the run still can't change your list, a book you already had, her notes
-or Claude Code's memory: `engine/guard.js` refuses. What it can do is get something wrong in a new book. So every new book
-says **Not reviewed** until you open it and press **Mark as reviewed**, and only that button takes the words away. Check
-the sources first. In a chat, you are there to say yes or no, and Claude Code asks you as it always does.
+says "do this" and the run were taken in by it, the run still can't change your list, the files of a book you already had,
+her notes or Claude Code's memory: `engine/guard.js` refuses. What it can do is get something wrong in a new book, or in a
+new summary card or council notes, which can join a book you already had. So every new book says **Not reviewed** until
+you open it and press **Mark as reviewed**, and only that button takes the words away. When a new card or notes join a
+book you reviewed, or a page of it changes, it says **Not reviewed** until you look again and press the button. Check the
+sources first. In a chat, you are there to say yes or no, and Claude Code asks you as it always does.
 
 **Your own Claude Code settings do not reach a dashboard run.** The run starts with
 `--setting-sources project,local`, so the allow rules and hooks in your `~/.claude/settings.json` are left out: a command
