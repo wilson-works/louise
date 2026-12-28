@@ -61,8 +61,8 @@
  *   POST /api/seen  { book }             the person has opened this book (sent when it is closed the first time):
  *                                        { seen: n, unseen: [{ id, title }] }; 404 when the book is not on the shelves.
  *   POST /api/reviewed  { book, reviewed }  a person has reviewed this book, or takes that back (engine/reviewed.js):
- *                                        { reviewed }; 404 when it is not on the shelves, 409 when it is an example or
- *                                        not finished.
+ *                                        { reviewed }; 404 when it is not on the shelves, 409 when it is an example,
+ *                                        not finished, or a page of it cannot be read.
  * An error is { "error": "<a plain sentence>" } with a 4xx status (and a "reason" for the research routes).
  *
  *   createServer(opts)   the server, not yet listening (the tests use it). opts { home, roots, phoneHost, port,
