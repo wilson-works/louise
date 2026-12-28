@@ -13,8 +13,13 @@
  *   - INDEX.md and _index.md, as long as every book they named when the run started is still named, and in _index.md
  *     every line is still there (a "(summary stub)" line may give way to its card)
  * Only .md files and a book's meta.json. Never a book, card or notes that were there when the run started; a draft an
- * earlier run did not finish is the one exception. Never a file Claude Code takes instructions from (CLAUDE.md and the
- * like). Not her list, her state, her own files, or Claude Code's memory: those are not in the library.
+ * earlier run did not finish is the one exception. Nor a new book with the name of an old one on the same shelf, at the top
+ * or under marathons/: the shelves show one of the two, so it could hide the old one. Never a file Claude Code takes
+ * instructions from (CLAUDE.md and the like). Not her list, her state, her own files, or Claude Code's memory: those are not
+ * in the library.
+ *
+ * So a run cannot change an old book's own files. A new card or council notes can still join an old book, as honest
+ * research does; the book then says "Not reviewed" until a person looks again (engine/reviewed.js).
  *
  * A run may execute one of her own scripts at a time (SCRIPTS), with plain or quoted words after it: no second command,
  * no redirect, no variable. Of engine/requests.js it gets take and list, of engine/skills.js only used.
@@ -89,6 +94,10 @@ function realPlace(file) {
   }
 }
 
+/** A book's name on its shelf: engine/library.js gives a book the same id at the top and under marathons/, as a folder and
+ *  as a page. */
+const onShelf = (key) => key.replace(/^marathons\//, '').replace(/\.md$/, '');
+
 const lines = (t) => t.replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 const named = (t) => (t.match(/\d{4}-\d{2}-\d{2}-[A-Za-z0-9][A-Za-z0-9._-]*|summaries\/[A-Za-z0-9][A-Za-z0-9._-]*\.md/g) || []).map((n) => n.replace(/\.+$/, ''));
 
@@ -144,6 +153,8 @@ function decideFile(home, tool, input, cwd) {
   if (!book) return 'That is not one of the library\'s shelves.';
   const key = (inMarathons ? ['marathons', ...book] : book).join('/').toLowerCase();
   if (before.there.includes(key)) return `${key} was on the shelves before this run, so it stays as it is. Write yours under a new name.`;
+  const hidden = before.there.find((k) => onShelf(k) === onShelf(key));
+  if (hidden) return `${hidden} was on the shelves before this run, and a book with the same name would hide it. Write yours under a new name.`;
   return null;
 }
 
