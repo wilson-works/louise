@@ -38,7 +38,7 @@
 .ch-alone { padding: 14px 18px; border-radius: var(--ch-round); background: var(--ch-paper, #fff); }
 
 /* what was said */
-.ch-scroll { max-height: min(58vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 2px; border-radius: var(--ch-round); }
+.ch-scroll { max-height: min(42vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 2px; border-radius: var(--ch-round); }
 .ch-thread { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .ch-more { display: block; min-height: 44px; margin: 0 auto 8px; padding: 6px 14px; border: 0; background: none; color: var(--ch-deep) !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 3px; }
 .ch-me { display: grid; justify-items: end; gap: 2px; padding-left: 15%; }
@@ -54,6 +54,7 @@
 .ch-words ol { list-style: decimal; }
 .ch-words ul { list-style: disc; }
 .ch-words li::marker { color: var(--ch-deep); font-weight: 700; }
+.ch-words li.ch-tick { list-style: none; margin-left: -24px; }
 .ch-words h1, .ch-words h2, .ch-words h3, .ch-words h4 { font-size: 18px; }
 .ch-words table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 16px; }
 .ch-words th, .ch-words td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }

@@ -67,7 +67,7 @@
     const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()));
     const flush = () => {
       if (kind === 'p') out.push(`<p>${held.map(inline).join('<br>')}</p>`);
-      if (kind === 'ul' || kind === 'ol') out.push(`<${kind}>${held.map((i) => `<li>${inline(i.replace(/^\[ \]\s/, '☐ ').replace(/^\[x\]\s/i, '☑ '))}</li>`).join('')}</${kind}>`);
+      if (kind === 'ul' || kind === 'ol') out.push(`<${kind}>${held.map((i) => `<li>${inline(i)}</li>`).join('')}</${kind}>`);
       if (kind === 'table') {
         const [head, ...rows] = held.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
         if (head) out.push(`<table><tr>${cells(head).map((c) => `<th scope="col">${c}</th>`).join('')}</tr>${rows.map((r) => `<tr>${cells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`);
@@ -160,7 +160,8 @@
       const bare = text.replace(LINK, (all, title, kind, id) => { if (!cards.some((c) => c.id === id)) cards.push({ title, kind, id }); return `\u0001${title}\u0002`; })
         .split('\n').filter((l) => !/^\s*(?:[-*]\s*)?\u0001[^\u0002]*\u0002[.\s]*$/.test(l)).join('\n').replace(/[\u0001\u0002]/g, '').trim();
       const body = el('div', { class: 'ch-words' });
-      if (bare) body.innerHTML = (o.html || plain)(bare);
+      if (bare) body.innerHTML = (o.html || plain)(bare.replace(/^(\s*[-*] )\[( |x)\] /gim, (all, dash, x) => `${dash}${x === ' ' ? '☐' : '☑'} `));
+      for (const li of body.querySelectorAll('li')) if (/^\s*[☐☑]/.test(li.textContent)) li.className = 'ch-tick';
       return [bare && body, cards.map(card)];
     }
     function card({ title, kind, id }) {
