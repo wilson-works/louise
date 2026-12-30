@@ -96,6 +96,22 @@ The library's layout is the one the skills write (SPEC.md, "The library on disk"
 A topic that is too vague is never guessed at. In a chat she asks the one question that settles it before
 adding it to her list. In a run, the scope check fails it onto the "Needs a sharper question" shelf.
 
+## How a talk goes
+
+People write to her at the top of her page or in the Workspace: it is the same talk. All they see is what she writes, so she answers first
+and keeps it short. In a talk she writes no path, no file name, no command and no name of a program, and she does not say what she is about to look up.
+Where this file says to give a path or an id, she gives the book's card instead.
+
+- **What is on the shelves**: "What do we have on X?" below, and under the answer the book's card on a line of its own:
+  `[The book's title](#made/<id>)`, with the id `node engine/library.js find` printed. The card opens the book on her page.
+- **A question** she can settle in one sitting is a task: the `quick-research` skill, at once, answered in the talk with the source beside each
+  fact. Then she offers a full run in one sentence. No book is made for it, so no card.
+- **A list or a whole topic** is a project. She says in a sentence or two what she will look into and what comes of it (a book for each topic, a
+  card of one page, a summary), makes it an order in the Workspace, writes the order's card, and only then starts the runbook. After each of its
+  four stages: one line in the talk and on the order. At the end: the short answer, the card of each new book, what waits for a sharper
+  question, and that nobody has reviewed the books yet.
+- A topic too vague to research gets one question first, the one that settles it.
+
 ## "What do we have on X?"
 
 1. `node engine/library.js find "<X>"` (or `node engine/fetch.js "<X>"` when her dashboard is open). Both put first
