@@ -10,6 +10,13 @@
     "Hello. Ask me anything worth looking up. I'll tell you what I found and where I found it.",
     "Come in. Pull up a chair and tell me what you'd like to find out."
   ],
+  "chat": {
+    "_": "The talk at the top of her desk (dashboard/public/chat.js): ask stands over the box, hint in it, starters are what he can begin with. It shows only inside the Workspace.",
+    "ask": "What shall we look up?",
+    "hint": "Ask me a question, or tell me about a bigger piece of research.",
+    "starters": ["What do we have on ", "Find out, with a source for each fact: ", "Compare these for me: ", "Research this whole topic for me: "],
+    "alone": ""
+  },
   "stages": {
     "idle": [
       "Ready when you are. I'll mark my page. Ask me a question, or browse the shelves.",

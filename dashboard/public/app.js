@@ -722,6 +722,28 @@
     }
   }
 
+  // ---------------------------------------------------------------- the talk with her (chat.js), the first thing on her desk
+  let books = [];   // every book, whatever the shelves are searched for: a card in the talk names any of them
+  async function readBooks() {
+    try { books = (await getJSON('/api/library?arrange=topic&q=')).books || []; } catch (e) { console.debug('talk', 'the shelves were not read', e); }
+  }
+  function talk() {
+    const w = copy.chat || {};
+    window.Chat.mount($('talk'), {
+      name: copy.name || 'Louise', face: '/mark.svg', html: LouiseMd.render, words: w,
+      fresh: async () => { await readBooks(); loadLibrary(); },
+      card: (kind, id) => { const b = books.find((x) => x.id === id); return b ? { title: b.title, about: [statusText(b.status), dateText(b.date)].filter(Boolean).join(', '), href: `#made/${id}` } : null; },
+    });
+    readBooks();
+  }
+  /** #made/<id>, the address of a card in the talk, opens that book. */
+  function openNamed() {
+    const m = /^#made\/([A-Za-z0-9_-]{4,120})$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);   // so the same card opens it a second time
+    openBook(m[1]);
+  }
+
   const dateText = (d) => {
     const t = Date.parse(d);
     return Number.isNaN(t) ? (d || '') : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -1216,11 +1238,14 @@
   async function start() {
     wire();
     await loadCopy();
+    talk();
+    window.addEventListener('hashchange', openNamed);
     renderResearch(null);
     await loadLibrary(); // first, so a waiting book is known before her first caption is read out
     await loadResearch(); // and a run that stopped early is found (her stage goes to rest) before her stage is read
     pollStage();
     loadQueue();
+    openNamed();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

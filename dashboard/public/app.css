@@ -106,6 +106,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 0 var(--lz-space-5) var(--lz-
 .caption-line cite, .slip-status cite, .library-status cite, .shelves-note cite { font-style: italic; color: var(--lz-gilt-300); }
 .slip-status cite { color: inherit; }
 
+/* The talk with her (chat.js, chat.css): a sheet of her own paper on the desk. */
+.chat, .ch-large {
+  --ch-paper: var(--lz-paper); --ch-ink: var(--lz-on-paper); --ch-soft: var(--lz-on-paper-muted); --ch-line: var(--lz-paper-edge); --ch-edge: var(--lz-paper-line);
+  --ch-main: var(--lz-link); --ch-on: var(--lz-paper-50); --ch-deep: var(--lz-danger); --ch-wash: var(--lz-paper-200); --ch-tint: var(--lz-paper-50); --ch-good: var(--lz-spine-green); --ch-focus: var(--lz-link);
+  --ch-title: var(--lz-font-title); --ch-read: var(--lz-font-read); --ch-round: var(--lz-radius-md); --ch-round-lg: var(--lz-radius-lg);
+}
+
 /* The CRT strip: what is on her screen, in a beige bezel. */
 .desk-under { display: flex; align-items: center; gap: var(--lz-space-3); }
 .desk-under .crt { flex: 1; min-width: 0; }
