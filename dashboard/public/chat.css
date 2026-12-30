@@ -1,0 +1,110 @@
+/* chat.css: how the talk at the top of an agent's page looks (chat.js). The same file in every office.
+ *
+ * A page gives it its own colors and type by setting these names on .chat and .ch-large (Penny's are at the end of app.css):
+ *   --ch-paper the card   --ch-ink, --ch-soft words   --ch-line a hair line   --ch-edge the edge of the box   --ch-main, --ch-on the main button
+ *   --ch-deep links   --ch-wash his own words and a pressed row   --ch-tint a card in the talk   --ch-good finished   --ch-focus the focus ring
+ *   --ch-title, --ch-read type   --ch-round, --ch-round-lg corners */
+.chat { display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--ch-round-lg); background: var(--ch-paper); color: var(--ch-ink); font: 17px / 1.55 var(--ch-read); box-shadow: 0 0 0 1px var(--ch-line), 0 10px 28px rgba(40, 24, 16, 0.08); }
+.chat .vh, .ch-large .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* said by a screen reader only */
+.chat.over { box-shadow: 0 0 0 3px var(--ch-main); }
+.chat button { font: inherit; color: inherit; cursor: pointer; }
+.chat :focus-visible { outline: 3px solid var(--ch-focus); outline-offset: 2px; }
+.ch-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ch-h { margin-right: auto; font-family: var(--ch-title); font-size: 22px; line-height: 1.25; }
+.ch-quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--ch-round); background: none; font-weight: 600; font-size: 15px; }
+.ch-quiet svg { color: var(--ch-deep); flex: none; }
+.ch-quiet:hover, .ch-pick:hover, .ch-gone:hover, .ch-x:hover { background: var(--ch-wash); }
+.ch-link { min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--ch-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* the box: large, and the first thing the eye finds */
+.ch-form { display: grid; border: 2px solid var(--ch-edge); border-radius: var(--ch-round-lg); background: var(--ch-paper); }
+.ch-form:focus-within { border-color: var(--ch-main); }
+.chat textarea.ch-box { display: block; width: 100%; min-height: 104px; padding: 16px 18px 6px; border: 0; border-radius: inherit; background: none; color: inherit; font: 18px / 1.5 var(--ch-read); resize: none; outline: none; }
+.ch-box::placeholder { color: var(--ch-soft); opacity: 1; }
+.ch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 8px 6px; }
+.ch-drop { margin-right: auto; color: var(--ch-soft); font-size: 15px; }
+.ch-form { container-type: inline-size; }
+@container (max-width: 400px) { .ch-drop { flex: 1; font-size: 0; } }
+.ch-send { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 22px; border: 0; border-radius: var(--ch-round); background: var(--ch-main); color: var(--ch-on) !important; font-weight: 700 !important; }
+.ch-send:hover { background: var(--ch-deep); }
+.ch-send:disabled { opacity: 0.55; cursor: default; }
+.ch-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 4px 14px; list-style: none; }
+.ch-files li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding-left: 12px; border-radius: var(--ch-round); background: var(--ch-tint); font-size: 15px; }
+.ch-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-x, .ch-gone { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: var(--ch-round); background: none; }
+.ch-starters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ch-starters button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--ch-edge); border-radius: 22px; background: var(--ch-paper); text-align: left; font-size: 16px; }
+.ch-starters button:hover { border-color: var(--ch-main); background: var(--ch-wash); }
+.ch-said { min-height: 0; font-weight: 600; font-size: 16px; }
+.ch-said:empty { display: none; }
+.ch-alone { padding: 14px 18px; border-radius: var(--ch-round); background: var(--ch-paper, #fff); }
+
+/* what was said */
+.ch-scroll { max-height: min(42vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 2px; border-radius: var(--ch-round); }
+.ch-thread { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ch-more { display: block; min-height: 44px; margin: 0 auto 8px; padding: 6px 14px; border: 0; background: none; color: var(--ch-deep) !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 3px; }
+.ch-me { display: grid; justify-items: end; gap: 2px; padding-left: 15%; }
+.ch-bubble { max-width: 100%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--ch-wash); overflow-wrap: anywhere; }
+.ch-bubble p { white-space: pre-wrap; }
+.ch-with { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--ch-soft); font-size: 15px; }
+.ch-her { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+.ch-face { display: block; width: 36px; height: 36px; border-radius: 50%; }
+.ch-her > div { display: grid; gap: 8px; max-width: 74ch; }
+.ch-words { overflow-wrap: anywhere; }
+.ch-words > * + * { margin-top: 10px; }
+.ch-words ol, .ch-words ul { display: grid; gap: 6px; padding-left: 26px; }
+.ch-words ol { list-style: decimal; }
+.ch-words ul { list-style: disc; }
+.ch-words li::marker { color: var(--ch-deep); font-weight: 700; }
+.ch-words li.ch-tick { list-style: none; margin-left: -24px; }
+.ch-words h1, .ch-words h2, .ch-words h3, .ch-words h4 { font-size: 18px; }
+.ch-words table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 16px; }
+.ch-words th, .ch-words td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+.ch-at { color: var(--ch-soft); font-size: 14px; }
+.ch-work { display: flex; align-items: center; gap: 10px; color: var(--ch-soft); }
+.ch-work i { width: 10px; height: 10px; border-radius: 50%; background: var(--ch-main); animation: ch-beat 1.4s ease-in-out infinite; }
+.ch-doing { color: var(--ch-soft); font-size: 15px; }
+@keyframes ch-beat { 50% { opacity: 0.25; } }
+
+/* a thing she made, and an order on its way */
+.ch-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; max-width: 560px; padding: 14px 18px; border-radius: var(--ch-round-lg); background: var(--ch-tint); color: inherit; text-decoration: none; box-shadow: 0 0 0 1px var(--ch-line); }
+a.ch-card:hover { box-shadow: 0 0 0 2px var(--ch-main); }
+.ch-card strong { font-family: var(--ch-title); font-size: 18px; line-height: 1.3; }
+.ch-card > span { color: var(--ch-soft); font-size: 15px; }
+.ch-card .ch-open { grid-area: 1 / 2 / 3 / 3; padding: 9px 18px; border-radius: var(--ch-round); background: var(--ch-main); color: var(--ch-on); font-weight: 700; }
+.ch-card .ch-state { padding: 3px 12px; border-radius: 14px; background: var(--ch-paper); color: var(--ch-ink); font-weight: 700; font-size: 14px; }
+.ch-order[data-state="finished"] .ch-state { background: var(--ch-good); color: var(--ch-paper); }
+.ch-order p, .ch-order details, .ch-order .ch-link { grid-column: 1 / -1; justify-self: start; }
+.ch-order summary { min-height: 32px; cursor: pointer; font-weight: 600; font-size: 15px; }
+.ch-order ol { display: grid; gap: 6px; margin: 4px 0 0; padding-left: 22px; list-style: decimal; font-size: 15px; }
+
+/* older talks */
+.ch-past ul { display: grid; gap: 4px; max-height: min(52vh, 560px); overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.ch-past li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: var(--ch-round); }
+.ch-past li[aria-current] { background: var(--ch-tint); }
+.ch-pick { display: grid; gap: 2px; min-height: 56px; padding: 8px 14px; border: 0; border-radius: var(--ch-round); background: none; text-align: left; }
+.ch-pick strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ch-pick span { color: var(--ch-soft); font-size: 14px; }
+.ch-none { padding: 14px; color: var(--ch-soft); }
+
+/* large: the whole window */
+.ch-large { width: min(1040px, 100vw); height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; background: none; overflow: hidden; }
+.ch-large::backdrop { background: rgba(30, 18, 14, 0.62); }
+.ch-large .chat { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100%; border-radius: 0; }
+.ch-large .chat[data-view="empty"] { grid-template-rows: auto auto auto auto; align-content: center; }
+.ch-large .ch-scroll, .ch-large .ch-past ul { max-height: none; height: 100%; }
+.ch-large .ch-past { min-height: 0; overflow: hidden; }
+
+@media (max-width: 640px) {
+  .chat { padding: 14px 14px 16px; }
+  .ch-h { flex: 1 1 100%; }
+  .ch-top { gap: 0; }
+  .ch-top .ch-quiet { gap: 6px; padding-inline: 5px; }
+  .ch-drop { flex: 1; font-size: 0; }
+  .ch-me { padding-left: 8%; }
+  .ch-her { grid-template-columns: minmax(0, 1fr); }
+  .ch-her > .ch-face { display: none; }
+  .ch-card { grid-template-columns: minmax(0, 1fr); }
+  .ch-card .ch-open { grid-area: auto; justify-self: start; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .ch-work i { animation: none; } }

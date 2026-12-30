@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   index.html: Louise's dashboard, one page in three parts (SPEC "The dashboard"): her desk (the scene for /api/stage, her
-  caption, what she is working on, and the request form), the Library (shelves of books you can arrange and search, or ask
+  caption, the talk with her (#talk, chat.js: only inside the Workspace), what she is working on, and the request form), the Library (shelves of books you can arrange and search, or ask
   her to fetch from) and the open book (a dialog whose pages you flip). Her desk also has "Ask me what we already have"
   (the same fetch as the Library's search, above the fold), "Research my list" and "Stop" by her list, and a book opened
   by a question asks "Was this the book you needed?". When she has finished a book you have not opened yet, she holds it
@@ -19,7 +19,9 @@
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="chat.css">
   <script src="md.js" defer></script>
+  <script src="chat.js" defer></script>
   <script src="crt.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -61,6 +63,7 @@
           <p class="caption-stage" id="stage-name"></p>
           <p class="caption-line" id="caption"></p>
         </div>
+        <div class="talk" id="talk" hidden></div>
         <div class="present-row" id="present-row" hidden>
           <button type="button" class="btn btn-gilt present" id="present" data-copy="presenting.open">Show me the book</button>
           <button type="button" class="btn btn-quiet" id="present-skip">Skip: shelve them all</button>
