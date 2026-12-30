@@ -174,10 +174,11 @@
       const x = s.orders.get(id);
       if (!x) look(id);
       const notes = (x && x.notes) || [];
-      const last = notes[notes.length - 1];
+      const last = x && x.state === 'finished' ? null : notes[notes.length - 1];
+      const before = last ? notes.slice(0, -1) : notes;
       return el('div', { class: 'ch-card ch-order', 'data-state': x ? x.state : 'at work' }, el('strong', {}, (x && x.title) || title), el('span', { class: 'ch-state' }, x ? x.state : 'at work'),
         last && el('p', {}, last.text),
-        notes.length > 1 && el('details', {}, el('summary', {}, 'What was done so far'), el('ol', {}, notes.slice(0, -1).map((h) => el('li', {}, h.text)))),
+        before.length > 0 && el('details', {}, el('summary', {}, last ? 'What was done so far' : 'What was done'), el('ol', {}, before.map((h) => el('li', {}, h.text)))),
         ask.hello.opens && el('button', { type: 'button', class: 'ch-link', onclick: () => ask('show', { order: id }).catch((e) => tell(e.message)) }, 'Open it in the Workspace'));
     }
     async function look(id) {
